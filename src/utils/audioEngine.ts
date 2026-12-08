@@ -9,6 +9,7 @@ let harmonicOscillator: OscillatorNode | null = null;
 let gainNode: GainNode | null = null;
 let analyserNode: AnalyserNode | null = null;
 let biquadFilter: BiquadFilterNode | null = null;
+let stopTimeoutId: any = null;
 
 function getAudioContext(): AudioContext {
   if (!audioCtx || audioCtx.state === 'closed') {
@@ -25,8 +26,20 @@ export function startAudioProtectionFreq(frequency: number = 432.0, waveType: Os
   try {
     const ctx = getAudioContext();
 
-    // Clean up existing audio instances
-    stopAudioProtectionFreq();
+    if (stopTimeoutId) {
+      clearTimeout(stopTimeoutId);
+      stopTimeoutId = null;
+    }
+
+    // If oscillator is already active, smoothly modulate parameters without tearing down graph
+    if (oscillator && harmonicOscillator && biquadFilter && gainNode) {
+      oscillator.type = waveType;
+      oscillator.frequency.setTargetAtTime(frequency, ctx.currentTime, 0.03);
+      harmonicOscillator.frequency.setTargetAtTime(frequency * 0.5, ctx.currentTime, 0.03);
+      biquadFilter.frequency.setTargetAtTime(Math.min(frequency * 4, 18000), ctx.currentTime, 0.03);
+      gainNode.gain.setTargetAtTime(0.18, ctx.currentTime, 0.05);
+      return;
+    }
 
     // Setup Analyser Node (high smoothing for calm, non-jittery bars)
     analyserNode = ctx.createAnalyser();
@@ -48,7 +61,7 @@ export function startAudioProtectionFreq(frequency: number = 432.0, waveType: Os
     oscillator.type = waveType;
     oscillator.frequency.setValueAtTime(frequency, ctx.currentTime);
 
-    // Secondary Sub-Harmonic Carrier (Golden Ratio Phi harmonic detune: frequency * 1.618 or slight offset)
+    // Secondary Sub-Harmonic Carrier
     harmonicOscillator = ctx.createOscillator();
     harmonicOscillator.type = 'sine';
     harmonicOscillator.frequency.setValueAtTime(frequency * 0.5, ctx.currentTime);
@@ -75,10 +88,15 @@ export function startAudioProtectionFreq(frequency: number = 432.0, waveType: Os
 
 export function stopAudioProtectionFreq(): void {
   try {
+    if (stopTimeoutId) {
+      clearTimeout(stopTimeoutId);
+      stopTimeoutId = null;
+    }
+
     if (gainNode && audioCtx && audioCtx.state === 'running') {
       gainNode.gain.setValueAtTime(gainNode.gain.value, audioCtx.currentTime);
       gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.1);
-      setTimeout(() => {
+      stopTimeoutId = setTimeout(() => {
         try {
           if (oscillator) {
             oscillator.stop();
@@ -90,6 +108,7 @@ export function stopAudioProtectionFreq(): void {
             harmonicOscillator.disconnect();
             harmonicOscillator = null;
           }
+          stopTimeoutId = null;
         } catch {
           // Ignore state race exceptions on shutdown
         }

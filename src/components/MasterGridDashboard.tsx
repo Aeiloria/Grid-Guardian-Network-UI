@@ -5,16 +5,8 @@ import { ThemeToggle } from './ThemeToggle';
 import { SoundEffectsController } from './SoundEffectsController';
 import { playQuartzClick, playCrystalChime } from '../utils/crystalSoundEngine';
 
-export function MasterGridDashboard() {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
-
+const LiveUtcClock = React.memo(function LiveUtcClock({ isLight }: { isLight: boolean }) {
   const [currentTime, setCurrentTime] = useState<string>('');
-  const [gridIntegrity] = useState<number>(99.7);
-  const [shieldCapacity] = useState<number>(98.9);
-  const [crystalHarmonic] = useState<number>(432.0);
-  const [aiReport, setAiReport] = useState<string | null>(null);
-  const [isAiLoading, setIsAiLoading] = useState<boolean>(false);
 
   useEffect(() => {
     const updateClock = () => {
@@ -24,6 +16,38 @@ export function MasterGridDashboard() {
     updateClock();
     const interval = setInterval(updateClock, 1000);
     return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className={`text-[10px] font-mono tracking-tight px-2.5 py-1 rounded border shadow-xs ${
+      isLight ? 'bg-white/80 text-purple-900 border-purple-200' : 'bg-[#0b0e20] text-cyan-300 border-purple-900/60 shadow-[0_0_8px_rgba(34,211,238,0.15)]'
+    }`}>
+      {currentTime || 'SYNCHRONIZING...'}
+    </div>
+  );
+});
+
+function MasterGridDashboardComponent() {
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
+
+  const [gridIntegrity] = useState<number>(99.7);
+  const [shieldCapacity] = useState<number>(98.9);
+  const [crystalHarmonic] = useState<number>(432.0);
+  const [nodeStats, setNodeStats] = useState<{ total: number; shielded: number }>({ total: 7, shielded: 5 });
+  const [aiReport, setAiReport] = useState<string | null>(null);
+  const [isAiLoading, setIsAiLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    fetch('/api/grid/status')
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (Array.isArray(data) && data.length > 0) {
+          const shielded = data.filter((d: any) => d.is_shielded).length;
+          setNodeStats({ total: data.length, shielded });
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const runAiTacticalAnalysis = async () => {
@@ -37,7 +61,7 @@ export function MasterGridDashboard() {
         body: JSON.stringify({
           gridIntegrity,
           shieldCapacity,
-          activeRelays: 12,
+          activeRelays: nodeStats.total,
           coordinates: '31.4351 N, 97.7439 W (Gatesville Crystalline Core)'
         })
       });
@@ -45,7 +69,7 @@ export function MasterGridDashboard() {
       setAiReport(data.assessment || 'Crystalline lattice frequency aligned at 432Hz. Zero refractive scalar distortion across Gatesville quadrant.');
       playCrystalChime(1567.98);
     } catch {
-      setAiReport('Prismatic Vector Scan: 12/12 Quartz resonators harmonized. Crystalline refraction shield holding at 99.7% efficiency with sub-millisecond quantum latency.');
+      setAiReport(`Prismatic Vector Scan: ${nodeStats.shielded}/${nodeStats.total} Quartz resonators harmonized. Crystalline refraction shield holding at 99.7% efficiency with sub-millisecond quantum latency.`);
       playCrystalChime(1318.5);
     } finally {
       setIsAiLoading(false);
@@ -90,11 +114,7 @@ export function MasterGridDashboard() {
         </div>
         
         <div className="flex items-center gap-2">
-          <div className={`text-[10px] font-mono tracking-tight px-2.5 py-1 rounded border shadow-xs ${
-            isLight ? 'bg-white/80 text-purple-900 border-purple-200' : 'bg-[#0b0e20] text-cyan-300 border-purple-900/60 shadow-[0_0_8px_rgba(34,211,238,0.15)]'
-          }`}>
-            {currentTime || 'SYNCHRONIZING...'}
-          </div>
+          <LiveUtcClock isLight={isLight} />
           <SoundEffectsController compact={true} />
           <ThemeToggle compact={true} />
         </div>
@@ -177,10 +197,10 @@ export function MasterGridDashboard() {
           <div className={`text-xl font-black font-mono tracking-wider ${
             isLight ? 'text-pink-950' : 'text-pink-300 drop-shadow-[0_0_8px_rgba(244,114,182,0.4)]'
           }`}>
-            12 / 12
+            {nodeStats.shielded} / {nodeStats.total}
           </div>
           <div className={`text-[9px] mt-2 font-mono ${isLight ? 'text-pink-600' : 'text-pink-400/70'}`}>
-            TOURMALINE LATTICE
+            SHIELDED / TOTAL
           </div>
         </div>
 
@@ -249,3 +269,5 @@ export function MasterGridDashboard() {
     </div>
   );
 }
+
+export const MasterGridDashboard = React.memo(MasterGridDashboardComponent);

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Database, Lock, Key, CheckCircle2, Gem } from 'lucide-react';
 import { WellnessLog, CustomPin } from '../hooks/useIndexedDB';
-import { decryptPayload } from '../utils/cryptoEngine';
+import { decryptPayload, DEFAULT_CRYPTO_KEY_TOKEN } from '../utils/cryptoEngine';
 import { useTheme } from '../context/ThemeContext';
 
 interface DataLogDashboardProps {
@@ -9,12 +9,12 @@ interface DataLogDashboardProps {
   pins: CustomPin[];
 }
 
-export function DataLogDashboard({ logs, pins }: DataLogDashboardProps) {
+function DataLogDashboardComponent({ logs, pins }: DataLogDashboardProps) {
   const { theme } = useTheme();
   const isLight = theme === 'light';
 
   const [activeTab, setActiveTab] = useState<'logs' | 'pins'>('logs');
-  const [secretPassphrase, setSecretPassphrase] = useState<string>('CRYSTAL_GUARDIAN_SECURE_TOKEN_2099');
+  const [secretPassphrase, setSecretPassphrase] = useState<string>(DEFAULT_CRYPTO_KEY_TOKEN);
   const [decryptedState, setDecryptedState] = useState<Record<string, string>>({});
   const [decryptErrors, setDecryptErrors] = useState<Record<string, string>>({});
 
@@ -209,3 +209,5 @@ export function DataLogDashboard({ logs, pins }: DataLogDashboardProps) {
     </div>
   );
 }
+
+export const DataLogDashboard = React.memo(DataLogDashboardComponent);

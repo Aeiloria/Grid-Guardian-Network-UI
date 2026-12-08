@@ -3,7 +3,7 @@ import { Gauge, Play, Gem, Sparkles } from 'lucide-react';
 import { encryptPayload, decryptPayload } from '../utils/cryptoEngine';
 import { useTheme } from '../context/ThemeContext';
 
-export function PerfTesterDeck() {
+function PerfTesterDeckComponent() {
   const { theme } = useTheme();
   const isLight = theme === 'light';
 
@@ -121,3 +121,5 @@ export function PerfTesterDeck() {
     </div>
   );
 }
+
+export const PerfTesterDeck = React.memo(PerfTesterDeckComponent);

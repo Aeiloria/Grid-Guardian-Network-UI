@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { MasterGridDashboard } from './components/MasterGridDashboard';
+import { ThreatDefenseDashboard } from './components/ThreatDefenseDashboard';
 import { BiometricActionDeck } from './components/BiometricActionDeck';
 import { AudioConfigMenu } from './components/AudioConfigMenu';
 import { WaveAnalyzer } from './components/WaveAnalyzer';
@@ -10,11 +11,12 @@ import { PerfTesterDeck } from './components/PerfTesterDeck';
 import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { ThemeToggle } from './components/ThemeToggle';
 import { SoundEffectsController } from './components/SoundEffectsController';
+import { AssetLibraryDeck } from './components/AssetLibraryDeck';
 import { useBleBiometrics } from './hooks/useBleBiometrics';
 import { useIndexedDB } from './hooks/useIndexedDB';
 import { startAudioProtectionFreq, stopAudioProtectionFreq, getAnalyserNode } from './utils/audioEngine';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
-import { Gem, Sparkles } from 'lucide-react';
+import { Gem, Sparkles, FolderArchive } from 'lucide-react';
 
 function GridGuardianApp() {
   const { theme } = useTheme();
@@ -24,6 +26,7 @@ function GridGuardianApp() {
   const [frequency, setFrequency] = useState<number>(432.0);
   const [waveType, setWaveType] = useState<OscillatorType>('sine');
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
+  const [isAssetLibraryOpen, setIsAssetLibraryOpen] = useState<boolean>(false);
 
   const GATESVILLE_LAT = 31.4351;
   const GATESVILLE_LON = -97.7439;
@@ -51,15 +54,17 @@ function GridGuardianApp() {
     return () => clearTimeout(timer);
   }, []);
 
-  const handleActionTrigger = (actionType: string) => {
+  const handleActionTrigger = useCallback((actionType: string) => {
     if (actionType === 'ANUHAZI_CHANT') {
-      if (isAudioActive) {
-        stopAudioProtectionFreq();
-        setIsAudioActive(false);
-      } else {
-        startAudioProtectionFreq(frequency, waveType);
-        setIsAudioActive(true);
-      }
+      setIsAudioActive(prev => {
+        if (prev) {
+          stopAudioProtectionFreq();
+          return false;
+        } else {
+          startAudioProtectionFreq(frequency, waveType);
+          return true;
+        }
+      });
     } else if (actionType === 'YOGA_STRETCH') {
       saveWellnessLog({
         id: `log-${Date.now()}`,
@@ -70,7 +75,13 @@ function GridGuardianApp() {
         notes: 'Quartz chakra & vagal crystal calibration completed'
       });
     }
-  };
+  }, [frequency, waveType, heartRate, saveWellnessLog]);
+
+  const handleSettingsChange = useCallback((f: number, w: OscillatorType) => {
+    setFrequency(f);
+    setWaveType(w);
+    if (isAudioActive) startAudioProtectionFreq(f, w);
+  }, [isAudioActive]);
 
   return (
     <div
@@ -115,6 +126,18 @@ function GridGuardianApp() {
         </div>
 
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsAssetLibraryOpen(true)}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-mono font-bold tracking-wider transition-all duration-200 cursor-pointer border select-none focus:outline-none focus:ring-2 ${
+              isLight
+                ? 'bg-purple-50 hover:bg-purple-100 text-purple-900 border-purple-300 shadow-xs'
+                : 'bg-[#111736] hover:bg-[#1b234f] text-cyan-300 border-cyan-500/40 shadow-[0_0_8px_rgba(6,182,212,0.25)]'
+            }`}
+            title="Open Asset Repository & Visual Matrix"
+          >
+            <FolderArchive className={`w-3.5 h-3.5 ${isLight ? 'text-purple-600' : 'text-cyan-400'}`} />
+            <span>ASSETS</span>
+          </button>
           <SoundEffectsController />
           <ThemeToggle />
         </div>
@@ -130,6 +153,7 @@ function GridGuardianApp() {
           }`}
         >
           <MasterGridDashboard />
+          <ThreatDefenseDashboard />
           <FuturisticMap centerLat={GATESVILLE_LAT} centerLon={GATESVILLE_LON} />
           <WaveAnalyzer analyserNode={analyser} isAudioActive={isAudioActive} />
 
@@ -137,11 +161,7 @@ function GridGuardianApp() {
             activeFreq={frequency}
             activeWave={waveType}
             isAudioActive={isAudioActive}
-            onSettingsChange={(f, w) => {
-              setFrequency(f);
-              setWaveType(w);
-              if (isAudioActive) startAudioProtectionFreq(f, w);
-            }}
+            onSettingsChange={handleSettingsChange}
           />
 
           <BiometricActionDeck
@@ -179,6 +199,7 @@ function GridGuardianApp() {
       </div>
 
       <PwaUpdatePrompt />
+      <AssetLibraryDeck isOpen={isAssetLibraryOpen} onClose={() => setIsAssetLibraryOpen(false)} />
     </div>
   );
 }

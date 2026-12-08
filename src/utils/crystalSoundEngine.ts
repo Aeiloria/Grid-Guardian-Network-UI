@@ -62,6 +62,14 @@ export function playQuartzClick(): void {
     filter.connect(gain);
     gain.connect(ctx.destination);
 
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      } catch {}
+    };
+
     osc.start();
     osc.stop(ctx.currentTime + 0.045);
   } catch {
@@ -105,6 +113,15 @@ export function playCrystalChime(baseFreq = 1046.5): void {
     filter.connect(gainNode);
     gainNode.connect(ctx.destination);
 
+    osc1.onended = () => {
+      try {
+        osc1.disconnect();
+        osc2.disconnect();
+        filter.disconnect();
+        gainNode.disconnect();
+      } catch {}
+    };
+
     osc1.start(now);
     osc2.start(now);
     osc1.stop(now + 0.36);
@@ -147,6 +164,14 @@ export function playShieldLockTone(): void {
       filter.connect(gain);
       gain.connect(ctx.destination);
 
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          filter.disconnect();
+          gain.disconnect();
+        } catch {}
+      };
+
       osc.start(startTime);
       osc.stop(startTime + 0.46);
     });
@@ -188,6 +213,15 @@ export function playBioPulseTone(): void {
     filter.connect(gain);
     gain.connect(ctx.destination);
 
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        subOsc.disconnect();
+        filter.disconnect();
+        gain.disconnect();
+      } catch {}
+    };
+
     osc.start(now);
     subOsc.start(now);
     osc.stop(now + 0.19);
@@ -222,6 +256,13 @@ export function playVagalAlignmentTone(): void {
 
       osc.connect(gain);
       gain.connect(ctx.destination);
+
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch {}
+      };
 
       osc.start(startTime);
       osc.stop(startTime + 0.62);

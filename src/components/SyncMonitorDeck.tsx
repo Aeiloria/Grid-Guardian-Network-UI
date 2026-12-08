@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { RefreshCw, Server, Wifi, Gem } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
-export function SyncMonitorDeck() {
+function SyncMonitorDeckComponent() {
   const { theme } = useTheme();
   const isLight = theme === 'light';
 
@@ -20,6 +20,9 @@ export function SyncMonitorDeck() {
       if (res.ok) {
         const data = await res.json();
         setBackendHealth(data.status ? 'LATTICE_OPERATIONAL' : 'CRYSTAL_COHERENT');
+        if (typeof data.syncLogs === 'number') {
+          setQueuedRecords(data.syncLogs);
+        }
       }
     } catch {
       setBackendHealth('LATTICE_EMULATOR');
@@ -35,11 +38,24 @@ export function SyncMonitorDeck() {
 
   const handleManualSync = async () => {
     setSyncStatus('SYNCING');
-    await checkHealth();
-    setTimeout(() => {
+    try {
+      const rawLogs = localStorage.getItem('grid_wellness_logs');
+      const logs = rawLogs ? JSON.parse(rawLogs) : [];
+      if (logs.length > 0) {
+        await fetch('/api/grid/sync-logs', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.demo_signature'
+          },
+          body: JSON.stringify({ logs })
+        });
+      }
+      await checkHealth();
       setSyncStatus('SYNCED');
-      setQueuedRecords(0);
-    }, 600);
+    } catch {
+      setSyncStatus('ERROR');
+    }
   };
 
   return (
@@ -112,3 +128,5 @@ export function SyncMonitorDeck() {
     </div>
   );
 }
+
+export const SyncMonitorDeck = React.memo(SyncMonitorDeckComponent);

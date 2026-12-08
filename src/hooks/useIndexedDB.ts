@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { encryptPayload, decryptPayload } from '../utils/cryptoEngine';
+import { encryptPayload, decryptPayload, DEFAULT_CRYPTO_KEY_TOKEN } from '../utils/cryptoEngine';
 
 export interface WellnessLog {
   id: string;
@@ -27,7 +27,7 @@ const DB_VERSION = 1;
 const STORE_LOGS = 'wellness_logs';
 const STORE_PINS = 'custom_pins';
 
-const DEFAULT_SECRET_TOKEN = 'GRID_GUARDIAN_SECURE_TOKEN_2099';
+const DEFAULT_SECRET_TOKEN = DEFAULT_CRYPTO_KEY_TOKEN;
 
 export function useIndexedDB() {
   const [wellnessLogs, setWellnessLogs] = useState<WellnessLog[]>([

@@ -7,7 +7,7 @@ interface ThemeToggleProps {
   compact?: boolean;
 }
 
-export function ThemeToggle({ className = '', compact = false }: ThemeToggleProps) {
+function ThemeToggleComponent({ className = '', compact = false }: ThemeToggleProps) {
   const { theme, toggleTheme } = useTheme();
   const isLight = theme === 'light';
 
@@ -42,3 +42,5 @@ export function ThemeToggle({ className = '', compact = false }: ThemeToggleProp
     </button>
   );
 }
+
+export const ThemeToggle = React.memo(ThemeToggleComponent);

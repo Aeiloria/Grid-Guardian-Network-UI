@@ -20,7 +20,7 @@ const CRYSTAL_PRESETS = [
 
 const WAVE_TYPES: OscillatorType[] = ['sine', 'triangle', 'sawtooth', 'square'];
 
-export function AudioConfigMenu({
+function AudioConfigMenuComponent({
   activeFreq,
   activeWave,
   isAudioActive,
@@ -146,3 +146,5 @@ export function AudioConfigMenu({
     </div>
   );
 }
+
+export const AudioConfigMenu = React.memo(AudioConfigMenuComponent);

@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Crosshair, ZoomIn, ZoomOut, RotateCcw, Zap, Shield, Gem, Layers, Orbit, Sparkles, X, ShieldAlert, ShieldCheck, Activity, Info, Radio } from 'lucide-react';
+import { Crosshair, ZoomIn, ZoomOut, RotateCcw, Zap, Shield, Layers, Orbit, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Supercluster, { type PointFeature } from 'supercluster';
 import { useTheme } from '../context/ThemeContext';
-import { playQuartzClick, playCrystalChime, playShieldLockTone, playVagalAlignmentTone } from '../utils/crystalSoundEngine';
+import { playQuartzClick, playCrystalChime, playShieldLockTone } from '../utils/crystalSoundEngine';
 
 interface FuturisticMapProps {
   centerLat: number;
@@ -28,7 +28,7 @@ interface ClusterExtraProps {
   clusterName: string;
 }
 
-export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
+function FuturisticMapComponent({ centerLat, centerLon }: FuturisticMapProps) {
   const { theme } = useTheme();
   const isLight = theme === 'light';
 
@@ -36,8 +36,6 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
   const [zoom, setZoom] = useState<number>(1);
   const [alignmentPulseKey, setAlignmentPulseKey] = useState<number>(0);
   const [selectedNode, setSelectedNode] = useState<GridNode | null>(null);
-  const [hoveredNode, setHoveredNode] = useState<GridNode | null>(null);
-  const [modalNode, setModalNode] = useState<GridNode | null>(null);
   const [selectedClusterData, setSelectedClusterData] = useState<{
     id: number;
     name: string;
@@ -46,7 +44,6 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
     leaves: GridNode[];
   } | null>(null);
   const [isShielding, setIsShielding] = useState<boolean>(false);
-  const [radarAngle, setRadarAngle] = useState<number>(0);
   const [expandedClusterId, setExpandedClusterId] = useState<number | null>(null);
 
   // Solfeggio / harmonic frequency mapping by crystal category
@@ -73,19 +70,6 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
       default: return 'Tactical Vector Telemetry Grid';
     }
   };
-
-  // Keyboard shortcut: Escape closes modal
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setModalNode(null);
-      }
-    };
-    if (modalNode) {
-      window.addEventListener('keydown', handleKeyDown);
-      return () => window.removeEventListener('keydown', handleKeyDown);
-    }
-  }, [modalNode]);
 
   const [nodes, setNodes] = useState<GridNode[]>([
     {
@@ -194,22 +178,6 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
     return () => clearTimeout(timer);
   }, [alignmentPulseKey]);
 
-  // Radar sweep animation (deliberate, slow crystalline scan)
-  useEffect(() => {
-    let animId: number;
-    let lastTime = performance.now();
-
-    const loop = (time: number) => {
-      const delta = (time - lastTime) / 1000;
-      lastTime = time;
-      setRadarAngle(prev => (prev + delta * 10) % 360);
-      animId = requestAnimationFrame(loop);
-    };
-
-    animId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(animId);
-  }, []);
-
   // Supercluster instance loaded with grid node GeoJSON features
   const superclusterIndex = useMemo(() => {
     const index = new Supercluster<GridNode, ClusterExtraProps>({
@@ -262,7 +230,7 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
     playShieldLockTone();
     try {
       const token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.e30.demo_signature';
-      const res = await fetch('/api/grid/clear-node', {
+      await fetch('/api/grid/clear-node', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -270,31 +238,11 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
         },
         body: JSON.stringify({ id: node.node_id })
       });
-      if (res.ok) {
-        setNodes(prev => prev.map(n => (n.node_id === node.node_id ? { ...n, is_shielded: true } : n)));
-        if (selectedNode && selectedNode.node_id === node.node_id) {
-          setSelectedNode(prev => (prev ? { ...prev, is_shielded: true } : null));
-        }
-        if (modalNode && modalNode.node_id === node.node_id) {
-          setModalNode(prev => (prev ? { ...prev, is_shielded: true } : null));
-        }
-      } else {
-        setNodes(prev => prev.map(n => (n.node_id === node.node_id ? { ...n, is_shielded: true } : n)));
-        if (selectedNode && selectedNode.node_id === node.node_id) {
-          setSelectedNode(prev => (prev ? { ...prev, is_shielded: true } : null));
-        }
-        if (modalNode && modalNode.node_id === node.node_id) {
-          setModalNode(prev => (prev ? { ...prev, is_shielded: true } : null));
-        }
-      }
+      setNodes(prev => prev.map(n => (n.node_id === node.node_id ? { ...n, is_shielded: true } : n)));
+      setSelectedNode(prev => (prev && prev.node_id === node.node_id ? { ...prev, is_shielded: true } : prev));
     } catch {
       setNodes(prev => prev.map(n => (n.node_id === node.node_id ? { ...n, is_shielded: true } : n)));
-      if (selectedNode && selectedNode.node_id === node.node_id) {
-        setSelectedNode(prev => (prev ? { ...prev, is_shielded: true } : null));
-      }
-      if (modalNode && modalNode.node_id === node.node_id) {
-        setModalNode(prev => (prev ? { ...prev, is_shielded: true } : null));
-      }
+      setSelectedNode(prev => (prev && prev.node_id === node.node_id ? { ...prev, is_shielded: true } : prev));
     } finally {
       setIsShielding(false);
     }
@@ -388,6 +336,7 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
                 : 'bg-[#10132b] hover:bg-[#1a1f42] border-purple-800/50 text-cyan-300'
             }`}
             title="Zoom In (Expands Superclusters into Individual Nodes)"
+            aria-label="Zoom in map"
           >
             <ZoomIn className="w-3.5 h-3.5" />
           </button>
@@ -403,6 +352,7 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
                 : 'bg-[#10132b] hover:bg-[#1a1f42] border-purple-800/50 text-cyan-300'
             }`}
             title="Zoom Out (Animates Nodes into Superclusters)"
+            aria-label="Zoom out map"
           >
             <ZoomOut className="w-3.5 h-3.5" />
           </button>
@@ -417,6 +367,7 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
                 : 'bg-cyan-950/70 hover:bg-cyan-900/80 border-cyan-500/50 text-cyan-300 shadow-[0_0_8px_rgba(6,182,212,0.2)]'
             }`}
             title="Re-align Crystalline Matrix (Re-triggers Cyber-Crystal Node Pulse)"
+            aria-label="Re-align crystalline matrix pulse"
           >
             <Sparkles className="w-3 h-3 text-cyan-400" />
             <span className="hidden sm:inline">CRYSTAL PULSE</span>
@@ -434,6 +385,7 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
                 : 'bg-[#10132b] hover:bg-[#1a1f42] border-purple-800/50 text-cyan-300'
             }`}
             title="Reset Grid Zoom"
+            aria-label="Reset map zoom"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -472,8 +424,7 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
 
         {/* Prismatic Sweeping Laser Radar Beam */}
         <div
-          className="absolute inset-0 pointer-events-none origin-center"
-          style={{ transform: `rotate(${radarAngle}deg)` }}
+          className="absolute inset-0 pointer-events-none origin-center radar-sweep-beam"
         >
           <div
             className="w-1/2 h-full absolute right-1/2 top-0"
@@ -1149,11 +1100,16 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
                   {selectedNode.crystal_type}
                 </span>
               </div>
-              <div className={`text-[10px] font-mono flex flex-wrap gap-x-4 ${isLight ? 'text-slate-600' : 'text-purple-300/80'}`}>
+              <div className={`text-[10px] font-mono flex flex-wrap gap-x-4 gap-y-1 ${isLight ? 'text-slate-600' : 'text-purple-300/80'}`}>
                 <span>LAT: {selectedNode.latitude.toFixed(4)}</span>
                 <span>LON: {selectedNode.longitude.toFixed(4)}</span>
                 <span>RADIUS: {selectedNode.base_radius_meters}m</span>
-                <span>CLASSIFICATION: {selectedNode.classification}</span>
+                <span className={isLight ? 'text-purple-700 font-bold' : 'text-cyan-400 font-bold'}>
+                  RESONANCE: {getCrystalFrequency(selectedNode.crystal_type).toFixed(1)} Hz
+                </span>
+                <div className="w-full text-[9px] opacity-80 mt-0.5">
+                  {getClassificationDescription(selectedNode.classification)}
+                </div>
               </div>
             </div>
 
@@ -1196,3 +1152,5 @@ export function FuturisticMap({ centerLat, centerLon }: FuturisticMapProps) {
     </div>
   );
 }
+
+export const FuturisticMap = React.memo(FuturisticMapComponent);

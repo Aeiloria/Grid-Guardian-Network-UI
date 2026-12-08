@@ -1,0 +1,10 @@
+{
+  "name": "grid-guardian-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3"
+  }
+}

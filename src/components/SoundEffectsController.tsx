@@ -7,7 +7,7 @@ interface SoundEffectsControllerProps {
   compact?: boolean;
 }
 
-export function SoundEffectsController({ compact = false }: SoundEffectsControllerProps) {
+function SoundEffectsControllerComponent({ compact = false }: SoundEffectsControllerProps) {
   const { theme } = useTheme();
   const isLight = theme === 'light';
   const [muted, setMuted] = useState<boolean>(isSfxMuted());
@@ -55,3 +55,5 @@ export function SoundEffectsController({ compact = false }: SoundEffectsControll
     </button>
   );
 }
+
+export const SoundEffectsController = React.memo(SoundEffectsControllerComponent);

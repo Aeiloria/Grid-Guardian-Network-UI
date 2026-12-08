@@ -8,12 +8,16 @@ export default defineConfig(() => {
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
+        '@': path.resolve(import.meta.dirname, './src'),
       },
     },
     build: {
       outDir: 'dist',
+      target: 'es2022',
+      cssCodeSplit: true,
+      minify: 'esbuild',
       sourcemap: false,
+      assetsInlineLimit: 4096,
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -25,6 +29,10 @@ export default defineConfig(() => {
           },
         },
       },
+    },
+    preview: {
+      port: 3000,
+      host: '0.0.0.0',
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.

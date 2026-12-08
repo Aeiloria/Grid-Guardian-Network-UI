@@ -83,8 +83,19 @@
   50% { opacity: 1; filter: drop-shadow(0 0 12px currentColor); }
 }
 
-.crystal-pulse {
-  animation: pulseGlow 8s ease-in-out infinite;
+@keyframes radarSweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.radar-sweep-beam {
+  animation: radarSweep 36s linear infinite;
+  transform-origin: center center;
+  will-change: transform;
 }
 
 /* Tactical faceted scrollbar */
